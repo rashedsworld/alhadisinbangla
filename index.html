@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sahih al-Bukhari · Read aloud</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Serif+Bengali:wght@400;600&display=swap" rel="stylesheet">
+<link href="style.css" rel="stylesheet"></head><body>
+<aside id="side">
+ <div class="brand"><div class="ar" lang="ar">صحيح البخاري</div><div>Sahih al-Bukhari</div></div>
+ <input id="filter" type="search" placeholder="Find a book" aria-label="Find a book">
+ <nav id="books"></nav>
+</aside>
+<main>
+ <header>
+  <button id="menu">☰ Books</button>
+  <form id="goForm"><input id="goNumber" inputmode="decimal" placeholder="Hadith no." aria-label="Hadith number"><button>Go</button></form>
+  <form id="searchForm"><input id="search" type="search" placeholder="Search Arabic, বাংলা or English" aria-label="Search"><label><input type="checkbox" id="allBooks"> All books</label><button>Search</button></form>
+  <button id="showMarks">Bookmarks</button>
+ </header>
+ <h1 id="title">Loading…</h1>
+ <p id="info" class="muted"></p>
+ <div id="list"></div>
+ <button id="more" hidden>Show more</button>
+</main>
+<footer>
+ <div class="row">
+  <button id="prev" aria-label="Previous hadith">⏮</button>
+  <button id="play" aria-label="Play">▶</button>
+  <button id="next" aria-label="Next hadith">⏭</button>
+  <span id="now" class="muted">Press play, or tap any sentence.</span>
+ </div>
+ <details><summary>Reading settings</summary>
+  <div class="row" id="langs"></div>
+  <div class="row">
+   <label>Voice source <select id="engine"><option value="auto">Automatic</option><option value="device">This device</option><option value="online">Online (Google)</option><option value="azure">Azure</option></select></label>
+   <label>Speed <select id="speed"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option></select></label>
+   <label>Repeat each <select id="times"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option></select></label>
+   <label><input type="checkbox" id="auto" checked> Continue to next</label>
+   <label>Text size <input type="range" id="size" min="0.8" max="1.6" step="0.1" value="1"></label>
+  </div>
+  <div class="row">
+   <label>Azure region <input id="region" placeholder="southeastasia" autocomplete="off"></label>
+   <label>Azure key <input id="key" type="password" placeholder="optional" autocomplete="off"></label>
+  </div>
+ </details>
+</footer>
+<div id="toast" role="status" hidden></div>
+<script src="speech.js"></script>
+<script src="app.js"></script></body></html>

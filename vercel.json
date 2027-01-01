@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/proxy/tts", "destination": "https://translate.google.com/translate_tts" }
+  ]
+}
