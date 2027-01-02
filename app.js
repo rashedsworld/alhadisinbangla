@@ -41,7 +41,7 @@ function card(h,i){
   const t=el("textarea");t.value=read("note-"+h.n,"");t.placeholder="Your note, kept in this browser";
   t.oninput=()=>write("note-"+h.n,t.value);a.append(t);t.focus();
  };
- const wbw=el("button","","⊞ Word by word");wbw.onclick=()=>wordByWord(a,h);
+ const wbw=el("button","","⊞ Word by word");wbw.onclick=e=>{e.stopPropagation();wordByWord(h)};
  head.append(listen,wbw,mark,note);a.append(head);
  let index=0;
  for(const lang of order){
