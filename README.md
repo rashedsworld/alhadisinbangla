@@ -29,3 +29,9 @@ https://github.com/fawazahmed0/hadith-api (repository released under the Unlicen
   Check this before publishing the app publicly or using it commercially.
 - Text and book placement have not been checked by a scholar. Verify with a trusted
   printed edition before quoting.
+
+## Word by word and highlighting
+- Word meanings are machine translation of single words, fetched from an unofficial Google
+  address when requested. They lack context and can be wrong.
+- Word highlighting follows the device voice where the browser reports word positions.
+  With online voices the timing is estimated.

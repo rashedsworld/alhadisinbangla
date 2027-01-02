@@ -41,14 +41,17 @@ function card(h,i){
   const t=el("textarea");t.value=read("note-"+h.n,"");t.placeholder="Your note, kept in this browser";
   t.oninput=()=>write("note-"+h.n,t.value);a.append(t);t.focus();
  };
- head.append(listen,mark,note);a.append(head);
+ const wbw=el("button","","⊞ Word by word");wbw.onclick=()=>wordByWord(a,h);
+ head.append(listen,wbw,mark,note);a.append(head);
  let index=0;
  for(const lang of order){
   if(!on[lang])continue;
   const p=el("p",`text ${lang}${lang==="ar"?" ar":""}`);p.lang=lang;p.dir=lang==="ar"?"rtl":"ltr";
   if(!h[lang]){p.textContent=`${NAMES[lang]}: no text for this number in the source.`;p.classList.add("muted")}
   else for(const text of speech.split(h[lang])){
-   const s=el("span","s",text),n=index++;s.dataset.part=n;s.onclick=()=>start(i,n);p.append(s);
+   const s=el("span","s"),n=index++;let c=0;
+   for(const t of text.split(/(\s+)/)){if(t.trim()){const w=el("span","w",t);w.dataset.c=c;s.append(w)}else s.append(t);c+=t.length}
+  s.dataset.part=n;s.onclick=()=>start(i,n);p.append(s);
   }
   a.append(p);
  }
@@ -63,14 +66,14 @@ function render(list,title,info){
  halt();rows=list;shown=0;pos={row:0,part:0};done=0;
  $("title").textContent=title;$("info").textContent=info;$("list").replaceChildren();more();
  $("now").textContent="Press play, or tap any sentence.";
- scrollTo(0,0);
+ scrollTo(0,0);onView();
 }
 function highlight(){
  document.querySelectorAll(".current").forEach(e=>e.classList.remove("current"));
- document.querySelectorAll(".s.on").forEach(e=>e.classList.remove("on"));
+ document.querySelectorAll(".s.on,.w.on").forEach(e=>e.classList.remove("on"));
  if(pos.row>=shown)more(pos.row+1);
  const a=$("list").querySelector(`[data-i="${pos.row}"]`);if(!a)return;
- a.classList.add("current");
+ a.classList.add("current");onView();
  const s=a.querySelector(`[data-part="${pos.part}"]`);if(!s)return;
  s.classList.add("on");
  const r=s.getBoundingClientRect();
@@ -78,7 +81,7 @@ function highlight(){
 }
 
 // ---- playback ----
-function setPlaying(v){playing=v;$("play").textContent=v?"⏸":"▶";$("play").setAttribute("aria-label",v?"Pause":"Play")}
+function setPlaying(v){playing=v;document.body.classList.toggle("playing",v);$("play").textContent=v?"⏸":"▶";$("play").setAttribute("aria-label",v?"Pause":"Play")}
 function halt(){run++;speech.stop();setPlaying(false)}
 async function start(row,part){
  halt();if(!rows[row])return;
@@ -92,10 +95,10 @@ async function start(row,part){
    for(;pos.part<list.length;pos.part++){
     highlight();
     $("now").textContent=`Hadith ${h.n} · ${NAMES[list[pos.part].lang]}`;
-    await speech.say(list[pos.part].text,list[pos.part].lang);
+    await speech.say(list[pos.part].text,list[pos.part].lang,markWord);
     if(mine!==run)return;
    }
-   pos.part=0;
+   onRead(h);pos.part=0;
    if(++done<+$("times").value)continue;
    done=0;
    if(!$("auto").checked)break;

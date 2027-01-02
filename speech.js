@@ -5,7 +5,7 @@ const speech=(()=>{
  const AZURE={ar:"ar-SA-HamedNeural",bn:"bn-BD-NabanitaNeural",en:"en-US-JennyNeural"};
  const GOOGLE=["https://translate.google.com/translate_tts","proxy/tts"];
  const player=new Audio();
- let cancel=()=>{};
+ let cancel=()=>{},onWord=()=>{};
  let settings=()=>({engine:"auto",speed:1,region:"",key:""});
 
  // Cut text into sentences of at most `max` characters: online voices refuse long requests.
@@ -30,7 +30,7 @@ const speech=(()=>{
    if(!voice)return reject(new Error(`This device has no ${LOCALE[lang]} voice. Choose another voice source.`));
    const u=new SpeechSynthesisUtterance(text);
    u.voice=voice;u.lang=voice.lang;u.rate=settings().speed;
-   u.onend=resolve;u.onerror=()=>reject(new Error("The device voice failed."));
+   u.onboundary=e=>onWord(e.charIndex);u.onend=resolve;u.onerror=()=>reject(new Error("The device voice failed."));
    cancel=()=>{u.onend=u.onerror=null;speechSynthesis.cancel();resolve()};
    speechSynthesis.speak(u);
   });
@@ -38,7 +38,8 @@ const speech=(()=>{
  function playURL(url){
   return new Promise((resolve,reject)=>{
    const fail=()=>reject(new Error("Could not play the online voice. Check your connection."));
-   cancel=()=>{player.onended=player.onerror=null;player.pause();resolve()};
+   cancel=()=>{player.onended=player.onerror=player.ontimeupdate=null;player.pause();resolve()};
+   player.ontimeupdate=()=>{if(player.duration)onWord(Math.floor(player.currentTime/player.duration*length))};
    player.onended=resolve;player.onerror=fail;player.src=url;
    player.playbackRate=settings().speed;
    player.play().catch(fail);
@@ -60,8 +61,9 @@ const speech=(()=>{
   const url=URL.createObjectURL(await response.blob());
   try{if(alive())await playURL(url)}finally{URL.revokeObjectURL(url)}
  }
- let turn=0;
- function say(text,lang){
+ let turn=0,length=0;
+ function say(text,lang,word){
+  onWord=word||(()=>{});length=text.length;
   const mine=++turn,alive=()=>mine===turn;
   // Skip pieces with nothing to pronounce, such as a lone full stop.
   if(!/[\p{L}\p{N}]/u.test(text))return Promise.resolve();
