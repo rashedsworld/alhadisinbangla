@@ -28,17 +28,17 @@ async function meanings(words,target){
  return words.map(w=>known[w]);
 }
 const arabicWords=h=>h.ar.split(/\s+/).map(w=>w.replace(/[^\u0621-\u0652\u0670-\u0671]/g,"")).filter(Boolean);
-// The word list lives in the left sidebar and follows the hadith being read.
-let wordsFor=null,wasAutoHide=false;
-function showTab(words){
- const open=!$("words").hidden;
- if(words&&!open){wasAutoHide=document.body.classList.contains("autohide");document.body.classList.remove("autohide")}
- if(!words&&open&&wasAutoHide)document.body.classList.add("autohide");
- $("words").hidden=!words;$("books").hidden=$("filter").hidden=words;
- $("tabWords").classList.toggle("on",words);$("tabBooks").classList.toggle("on",!words);
+// The word list lives on the right and follows the hadith being read.
+let wordsFor=null,restoreSide=false;
+function showWords(open){
+ const body=document.body;
+ // On medium screens there is no room for both sides, so the book list hides meanwhile.
+ if(open&&!body.classList.contains("words")&&innerWidth<1100&&!body.classList.contains("autohide")){body.classList.add("autohide");restoreSide=true}
+ if(!open&&restoreSide){body.classList.remove("autohide");restoreSide=false}
+ body.classList.toggle("words",open);$("words").hidden=!open;body.classList.remove("menu");
 }
 async function wordByWord(h){
- showTab(true);document.body.classList.add("menu");
+ showWords(true);
  wordsFor=h.n;const box=$("words");
  box.replaceChildren(el("p","muted",`Hadith ${h.n}: loading word meanings…`));
  try{
@@ -99,8 +99,7 @@ $("theme").onchange=()=>{document.documentElement.dataset.theme=$("theme").value
 function autoHide(v){document.body.classList.toggle("autohide",v);$("pin").textContent=v?"Keep sidebar open":"Auto-hide sidebar";write("autohide",v)}
 autoHide(read("autohide",false));
 $("pin").onclick=()=>{autoHide(!document.body.classList.contains("autohide"));document.activeElement.blur()};
-$("tabBooks").onclick=()=>showTab(false);
-$("tabWords").onclick=e=>{e.stopPropagation();const h=rows[pos.row];if(h)wordByWord(h)};
+$("closeWords").onclick=()=>showWords(false);
 $("full").hidden=!document.fullscreenEnabled;
 $("full").onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
 // On phones, a tap outside the drawer closes it.

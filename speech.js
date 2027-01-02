@@ -77,6 +77,7 @@ const speech=(()=>{
  }
  let turn=0,length=0;
  async function say(text,lang,word){
+  const mine=++turn,alive=()=>mine===turn;
   const report=word||(()=>{}),spoken=lang==="bn"?expand(text):text;
   // Expanding can make a sentence too long for online voices, so cut it again.
   let before=0;

@@ -8,8 +8,6 @@
 <div id="edge"></div>
 <aside id="side">
  <div class="brand"><div class="ar" lang="ar">صحيح البخاري</div><div>Sahih al-Bukhari</div></div>
- <div class="tabs"><button id="tabBooks" class="on">Books</button><button id="tabWords">Word by word</button></div>
- <div id="words" hidden></div>
  <div class="tools"><button id="pin">Auto-hide sidebar</button></div>
  <input id="filter" type="search" placeholder="Find a book" aria-label="Find a book">
  <nav id="books"></nav>
@@ -30,6 +28,8 @@
  <button id="more" hidden>Show more</button>
 </main>
 <section id="panel" aria-label="Study panel">
+ <div class="wordsHead"><h2>Word by word</h2><button id="closeWords" aria-label="Close word by word">✕</button></div>
+ <div id="words" hidden></div>
  <div class="box"><h2>Book progress</h2><div id="ring"><span id="ringText"></span></div></div>
  <div class="box"><h2>Frequent words in this hadith</h2><div id="vocab" dir="rtl"></div></div>
 </section>
