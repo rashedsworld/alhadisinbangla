@@ -76,8 +76,7 @@ function highlight(){
  a.classList.add("current");onView();
  const s=a.querySelector(`[data-part="${pos.part}"]`);if(!s)return;
  s.classList.add("on");
- const r=s.getBoundingClientRect();
- if(r.top<0||r.bottom>innerHeight-160)s.scrollIntoView({block:"center",behavior:"smooth"});
+ follow(s.querySelector(".w")||s);
 }
 
 // ---- playback ----
@@ -110,7 +109,7 @@ async function start(row,part){
    return start(0,0);
   }
   setPlaying(false);
- }catch(e){if(mine===run){halt();toast(e.message)}}
+ }catch(e){if(mine===run){halt();toast(e.message);$("now").textContent="Stopped: "+e.message}}
 }
 function step(d){
  const row=pos.row+d;if(!rows[row])return;

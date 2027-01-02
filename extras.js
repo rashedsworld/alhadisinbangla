@@ -1,9 +1,17 @@
 // Themes, sidebar, full screen, word highlighting, word meanings and reading progress.
 "use strict";
+// Keep the word being read in the upper middle of the screen.
+let lastWord=null,handsOff=0;
+for(const type of ["wheel","touchmove"])addEventListener(type,()=>handsOff=Date.now()+4000,{passive:true});
+function follow(word){
+ if(!playing||!$("scroll").checked||Date.now()<handsOff)return;
+ const r=word.getBoundingClientRect(),bottom=document.querySelector("footer").getBoundingClientRect().top;
+ if(r.top<80||r.bottom>bottom-60)scrollBy({top:r.top-bottom*.35,behavior:"smooth"});
+}
 function markWord(charIndex){
  const words=document.querySelectorAll(".s.on .w");let hit;
  for(const w of words){if(+w.dataset.c<=charIndex)hit=w;w.classList.remove("on")}
- if(hit){hit.classList.add("on");markTile(hit)}
+ if(hit){hit.classList.add("on");if(hit!==lastWord){lastWord=hit;follow(hit);markTile(hit)}}
 }
 
 // ---- word by word (machine translation, fetched only when asked) ----
@@ -61,7 +69,8 @@ function markTile(word){
  const i=spans.indexOf(word),tiles=$("words").querySelectorAll(".tile");
  if(i<0||!tiles[i])return;
  tiles.forEach(t=>t.classList.remove("on"));tiles[i].classList.add("on");
- tiles[i].scrollIntoView({block:"nearest"});
+ const list=$("words"),t=tiles[i].getBoundingClientRect(),l=list.getBoundingClientRect();
+ if(t.top<l.top||t.bottom>l.bottom)list.scrollTop+=t.top-l.top-l.height/3;
 }
 
 // ---- progress and side panel ----
@@ -105,3 +114,36 @@ $("full").onclick=()=>document.fullscreenElement?document.exitFullscreen():docum
 // On phones, a tap outside the drawer closes it.
 document.addEventListener("click",e=>{if(!e.target.closest("#side,#menu"))document.body.classList.remove("menu")});
 });
+
+// ---- keep the screen awake while reading: a sleeping tablet stops the audio ----
+let wakeLock=null;
+async function keepAwake(){
+ const want=document.body.classList.contains("playing")&&document.visibilityState==="visible";
+ try{
+  if(want&&(!wakeLock||wakeLock.released))wakeLock=await navigator.wakeLock?.request("screen");
+  else if(!want&&wakeLock){await wakeLock.release();wakeLock=null}
+ }catch{} // not supported or refused: reading still works
+}
+new MutationObserver(keepAwake).observe(document.body,{attributes:true,attributeFilter:["class"]});
+document.addEventListener("visibilitychange",keepAwake);
+
+// ---- full screen by button or double tap ----
+const root=document.documentElement;
+function toggleFull(){
+ const enter=root.requestFullscreen||root.webkitRequestFullscreen;
+ // iPhones have no full screen for pages: hide the app's own side areas instead.
+ if(!enter)return document.body.classList.toggle("focus");
+ if(document.fullscreenElement||document.webkitFullscreenElement)(document.exitFullscreen||document.webkitExitFullscreen).call(document);
+ else Promise.resolve(enter.call(root)).catch(()=>document.body.classList.toggle("focus"));
+}
+let tapTime=0,tapX=0,tapY=0,wasPlaying=false;
+document.addEventListener("click",e=>{
+ if(e.target.closest("button,input,select,textarea,label,summary,a,aside,footer,#panel"))return;
+ if(e.timeStamp-tapTime<350&&Math.hypot(e.clientX-tapX,e.clientY-tapY)<40){
+  e.stopPropagation();tapTime=0;
+  if(!wasPlaying)halt(); // the first tap started reading: a double tap should not
+  toggleFull();
+ }else{tapTime=e.timeStamp;tapX=e.clientX;tapY=e.clientY;wasPlaying=playing}
+},true);
+document.addEventListener("DOMContentLoaded",()=>{$("full").hidden=false;$("full").onclick=toggleFull});
+document.addEventListener("DOMContentLoaded",()=>{$("scroll").checked=read("scroll",true);$("scroll").onchange=()=>write("scroll",$("scroll").checked)});

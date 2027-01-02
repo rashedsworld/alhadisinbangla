@@ -91,3 +91,7 @@ body.autohide footer{left:0}
  body.words footer{right:0}
 }
 #words{overflow:auto;flex:1;min-height:0}
+body{touch-action:manipulation}
+body.focus{padding-left:0;padding-right:0}
+body.focus aside,body.focus #edge,body.focus header,body.focus .chips,body.focus #panel{display:none}
+body.focus footer{left:0;right:0}
