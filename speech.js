@@ -11,6 +11,7 @@ const speech=(()=>{
  // Cut text into sentences of at most `max` characters: online voices refuse long requests.
  function split(text,max=180){
   const out=[];
+  text=text.replace(/(রাযি|রাযী|রহ|রা|আ|সা|র)\./g,"$1\u0001");
   for(let part of text.match(/[^.!?।؟\n]+[.!?।؟'"”’)]*\s*|[.!?।؟\n]+\s*/g)||[]){
    while(part.length>max){
     let cut=Math.max(...["، ",", ","؛ ","; ",": "].map(m=>part.lastIndexOf(m,max-2)+m.length-1));
@@ -20,7 +21,20 @@ const speech=(()=>{
    }
    if(part)out.push(part);
   }
-  return out;
+  return out.map(s=>s.replaceAll("\u0001","."));
+ }
+ // Bangla honorific abbreviations, spoken in full. The text on screen is not changed.
+ const FEMALE=/(আয়িশা|আয়েশা|ফাতিমা|ফাতেমা|হাফসা|মাইমূনা|মায়মূনা|সাওদা|সাফিয়্যা|আসমা|যায়নাব|যয়নাব|খাদীজা|(?<!ইবনু )উম্মু? [^\s()]+|(?<!ইবনু )উম্মে [^\s()]+)[হ্]*(\s*\([^)]*\))?[-\s]*$/;
+ const HONORIFIC=/\(\s*[‘']?\s*(রাযিঃ?|রাযী|রাঃ|রা|রহঃ|রহ|র|আঃ|আ|সাঃ|সা)[.ঃ]*\s*\)|(?<![\u0980-\u09FF])(রাযি|রাযী|রাঃ|রহঃ|রহ|সাঃ)[.ঃ]*(?![\u0980-\u09FF])/g;
+ const female=new RegExp(FEMALE.source.normalize("NFC"));
+ function expand(text){
+  return text.normalize("NFC").replace(HONORIFIC,(m,a,b,at,all)=>{
+   const k=(a||b).replace("ঃ","");
+   if(k.startsWith("রহ")||k==="র")return " রাহিমাহুল্লাহ ";
+   if(k==="আ")return " আলাইহিস সালাম ";
+   if(k==="সা")return " সাল্লাল্লাহু আলাইহি ওয়াসাল্লাম ";
+   return female.test(all.slice(0,at))?" রাযিয়াল্লাহু আনহা ":" রাযিয়াল্লাহু আনহু ";
+  });
  }
  const deviceVoice=lang=>window.speechSynthesis?.getVoices().find(v=>v.lang.toLowerCase().startsWith(lang));
 
@@ -62,16 +76,24 @@ const speech=(()=>{
   try{if(alive())await playURL(url)}finally{URL.revokeObjectURL(url)}
  }
  let turn=0,length=0;
- function say(text,lang,word){
-  onWord=word||(()=>{});length=text.length;
-  const mine=++turn,alive=()=>mine===turn;
-  // Skip pieces with nothing to pronounce, such as a lone full stop.
-  if(!/[\p{L}\p{N}]/u.test(text))return Promise.resolve();
-  const engine=settings().engine;
-  if(engine==="device"||(engine==="auto"&&deviceVoice(lang)))return device(text,lang);
-  return (engine==="azure"?azure:google)(text,lang,alive);
+ async function say(text,lang,word){
+  const report=word||(()=>{}),spoken=lang==="bn"?expand(text):text;
+  // Expanding can make a sentence too long for online voices, so cut it again.
+  let before=0;
+  for(const piece of split(spoken,190)){
+   if(!alive())return;
+   // Skip pieces with nothing to pronounce, such as a lone full stop.
+   if(/[\p{L}\p{N}]/u.test(piece)){
+    const offset=before;
+    onWord=i=>report(Math.floor((offset+i)*text.length/spoken.length));length=piece.length;
+    const engine=settings().engine;
+    if(engine==="device"||(engine==="auto"&&deviceVoice(lang)))await device(piece,lang);
+    else await (engine==="azure"?azure:google)(piece,lang,alive);
+   }
+   before+=piece.length;
+  }
  }
  function stop(){turn++;cancel();cancel=()=>{}}
  window.speechSynthesis?.getVoices(); // ask early: some browsers load the list late
- return {split,say,stop,use:f=>settings=f};
+ return {split,expand,say,stop,use:f=>settings=f};
 })();
